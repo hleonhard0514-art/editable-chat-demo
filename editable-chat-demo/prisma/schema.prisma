@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Thread {
+  id           String   @id @default(cuid())
+  title        String   @default("New Thread")
+  systemPrompt String   @default("You are a helpful assistant.")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  messages     Message[]
+}
+
+model Message {
+  id           String   @id @default(cuid())
+  threadId     String
+  thread       Thread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  role         String   // 'system' | 'user' | 'assistant' | 'tool'
+  content      String
+  tokensIn     Int      @default(0)
+  tokensOut    Int      @default(0)
+  model        String   @default("gpt-4.1-mini")
+  index        Int
+  parentEditId String?  // for linking to MessageEdit that produced this content (if any)
+  createdAt    DateTime @default(now())
+  toolCalls    ToolCall[]
+  edits        MessageEdit[]
+}
+
+model MessageEdit {
+  id              String   @id @default(cuid())
+  messageId       String
+  message         Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  previousContent String
+  newContent      String
+  createdAt       DateTime @default(now())
+}
+
+model ToolCall {
+  id        String   @id @default(cuid())
+  messageId String
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  name      String
+  argsJson  String
+  resultJson String
+  createdAt DateTime @default(now())
+}
